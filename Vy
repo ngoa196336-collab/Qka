@@ -1,0 +1,92 @@
+local Fluent = loadstring(game:HttpGet("https://github.com"))()
+local Window = Fluent:CreateWindow({
+    Title = "PS99 - WORLD CUP PRO", 
+    SubTitle = "Anti-Ban Ed.", 
+    TabWidth = 140, 
+    Size = UDim2.fromOffset(450, 300), 
+    Acrylic = false, 
+    Theme = "Dark", 
+    MinimizeKey = Enum.KeyCode.Unknown
+})
+local Tabs = { Main = Window:AddTab({ Title = "World Cup", Icon = "trophy" }) }
+
+local AutoOrbs, AutoKick = false, false
+local Net = game:GetService("ReplicatedStorage"):WaitForChild("Network")
+
+-- Tính năng Anti-AFK chống văng game khi treo máy
+local VirtualUser = game:GetService("VirtualUser")
+game:GetService("Players").LocalPlayer.Idled:Connect(function()
+    VirtualUser:CaptureController()
+    VirtualUser:ClickButton2(Vector2.new(0,0))
+end)
+
+-- Vòng lặp Auto Nhặt Quả Cầu (Tách riêng để chạy mượt hơn)
+task.spawn(function()
+    while true do
+        if AutoOrbs then
+            local folder = workspace:FindFirstChild("Orbs")
+            if folder then
+                for _, o in ipairs(folder:GetChildren()) do
+                    if o:IsA("BasePart") then
+                        Net:FindFirstChild("Orbs: Collect"):FireServer({tonumber(o.Name)})
+                        o:Destroy()
+                    end
+                end
+            end
+        end
+        task.wait(0.1 + math.random(1, 5) / 100) -- Anti-Ban Delay cho Orbs
+    end
+end)
+
+-- Vòng lặp Auto Sút Bóng
+task.spawn(function()
+    while true do
+        if AutoKick then
+            local b = workspace:FindFirstChild("SoccerBall") or workspace:FindFirstChild("Ball") or workspace:FindFirstChild("WorldCupBall")
+            local g = workspace:FindFirstChild("SoccerGoal") or workspace:FindFirstChild("Goal Net")
+            if b and b:IsA("BasePart") then
+                local k = Net:FindFirstChild("WorldCup: KickBall") or Net:FindFirstChild("Minigame: SoccerKick")
+                if k then k:FireServer(b, true, Vector3.new(0, 10, 0)) end
+                if g and g:IsA("BasePart") then 
+                    b.CFrame = g.CFrame + Vector3.new(0, 2, 0) 
+                    b.AssemblyLinearVelocity = Vector3.new(0, 0, 0) 
+                end
+            end
+        end
+        task.wait(0.08 + math.random(1, 4) / 100) -- Anti-Ban Delay cho Sút bóng
+    end
+end)
+
+-- Tạo nút con mèo ẩn/hiện menu
+local CoreGui = game:GetService("CoreGui")
+if CoreGui:FindFirstChild("PS99_Cat") then CoreGui["PS99_Cat"]:Destroy() end
+
+local SG = Instance.new("ScreenGui", CoreGui) SG.Name = "PS99_Cat"
+local Btn = Instance.new("ImageButton", SG) 
+Btn.Size, Btn.Position, Btn.BackgroundTransparency, Btn.Image = UDim2.new(0, 55, 0, 55), UDim2.new(0.05, 0, 0.2, 0), 0.3, "rbxassetid://14457630737"
+Instance.new("UICorner", Btn).CornerRadius = UDim.new(0, 28)
+
+-- Kéo thả nút con mèo
+local UIS, drag, dInput, dStart, sPos = game:GetService("UserInputService")
+Btn.InputBegan:Connect(function(i) 
+    if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then 
+        drag, dStart, sPos = true, i.Position, Btn.Position 
+        i.Changed:Connect(function() if i.UserInputState == Enum.UserInputState.End then drag = false end end) 
+    end 
+end)
+Btn.InputChanged:Connect(function(i) if i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch then dInput = i end end)
+UIS.InputChanged:Connect(function(i) if i == dInput and drag then local d = i.Position - dStart Btn.Position = UDim2.new(sPos.X.Scale, sPos.X.Offset + d.X, sPos.Y.Scale, sPos.Y.Offset + d.Y) end end)
+
+-- Bật/Tắt Menu
+local Visible = true
+Btn.MouseButton1Click:Connect(function() 
+    Visible = not Visible 
+    Window:Minimize(not Visible) 
+end)
+
+-- Cài đặt Nút gạt tính năng (Đã sửa lỗi cú pháp dòng Kick)
+Tabs.Main:AddToggle("Orbs", {Title = "Auto Nhặt Quả Cầu", Default = false}):OnChanged(function(v) AutoOrbs = v end)
+Tabs.Main:AddToggle("Kick", {Title = "Auto Sút Bóng (An Toàn)", Default = false}):OnChanged(function(v) AutoKick = v end)
+
+Fluent:Notify({Title = "PS99 Protected", Content = "Đã kích hoạt hệ thống bảo vệ Anti-Ban & Anti-AFK!", Duration = 4})
+                                                                                            
